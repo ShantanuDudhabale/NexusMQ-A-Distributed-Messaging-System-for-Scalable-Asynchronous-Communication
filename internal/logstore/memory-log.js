@@ -28,7 +28,9 @@ class MemoryLog {
         }
 
         if (this.nextOffset > MAX_OFFSET) {
-            throw new RangeError('Message log has exhausted its offsets');
+            throw new RangeError(
+                'Message log has exhausted its offsets'
+            );
         }
 
         const offset = this.nextOffset;
@@ -58,6 +60,49 @@ class MemoryLog {
 
         // Return a copy so callers cannot modify stored data.
         return Buffer.from(message);
+    }
+
+    async fetch(offset, maxMessages) {
+        if (
+            typeof offset !== 'bigint' ||
+            offset < 0n ||
+            offset > this.nextOffset
+        ) {
+            throw new RangeError('Offset out of range');
+        }
+
+        if (
+            !Number.isInteger(maxMessages) ||
+            maxMessages <= 0
+        ) {
+            throw new RangeError(
+                'maxMessages must be a positive integer'
+            );
+        }
+
+        const result = [];
+
+        for (
+            let currentOffset = offset;
+            currentOffset < this.nextOffset &&
+            result.length < maxMessages;
+            currentOffset++
+        ) {
+            const message = this.messages.get(currentOffset);
+
+            if (message === undefined) {
+                throw new Error(
+                    `Missing message at offset ${currentOffset}`
+                );
+            }
+
+            result.push({
+                offset: currentOffset,
+                message: Buffer.from(message)
+            });
+        }
+
+        return result;
     }
 }
 
