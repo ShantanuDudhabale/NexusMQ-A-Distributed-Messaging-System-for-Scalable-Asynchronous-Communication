@@ -2,12 +2,24 @@
 'use strict';
 
 const net = require('node:net');
+
 const FrameDecoder = require('../protocol/frame-decoder');
+const { encodeFrame } = require('../protocol/frame');
+const MemoryLog = require('../logstore/memory-log');
+const createRequestHandler = require('./request-handler');
 
 class TCPServer {
     constructor(options = {}) {
-        this.host = options.host || '127.0.0.1';
-        this.port = options.port || 9092;
+        this.host = options.host ?? '127.0.0.1';
+        this.port = options.port ?? 9092;
+
+        // Shared storage for all client connections.
+        this.log = options.log ?? new MemoryLog();
+
+        // Initialize the request handler.
+        this.requestHandler = createRequestHandler({
+            log: this.log
+        });
 
         this.server = net.createServer((socket) => {
             this.handleConnection(socket);
@@ -19,7 +31,6 @@ class TCPServer {
             `Client connected: ${socket.remoteAddress}:${socket.remotePort}`
         );
 
-        // Every connection gets its own decoder.
         const decoder = new FrameDecoder();
 
         socket.on('data', (chunk) => {
@@ -31,9 +42,26 @@ class TCPServer {
                         type: frame.type,
                         bodyLength: frame.body.length
                     });
+
+                    // Process the incoming request.
+                    const response = this.requestHandler(frame);
+
+                    console.log(
+                        'Sending response:',
+                        response.type
+                    );
+
+                    // Encode the response into binary format.
+                    const responseBuffer = encodeFrame(response);
+
+                    // Send the response to the producer.
+                    socket.write(responseBuffer);
                 }
             } catch (error) {
-                console.error('Protocol error:', error.message);
+                console.error(
+                    'Request processing error:',
+                    error.message
+                );
 
                 socket.destroy();
             }
