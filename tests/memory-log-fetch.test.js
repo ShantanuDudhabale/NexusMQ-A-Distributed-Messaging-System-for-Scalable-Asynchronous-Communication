@@ -47,26 +47,24 @@ test('fetch returns empty array at next offset', async () => {
     assert.deepEqual(result, []);
 });
 
-test('fetch rejects offset greater than next offset', async () => {
+test('fetch rejects offset greater than next offset', () => {
     const log = new MemoryLog();
 
     log.append(Buffer.from('A'));
 
-    await assert.rejects(
-        log.fetch(2n, 5),
-        RangeError
-    );
+    assert.throws(() => {
+        log.fetch(2n, 5);
+    }, RangeError);
 });
 
-test('fetch rejects invalid maxMessages', async () => {
+test('fetch rejects invalid maxMessages', () => {
     const log = new MemoryLog();
 
     log.append(Buffer.from('A'));
 
-    await assert.rejects(
-        log.fetch(0n, 0),
-        RangeError
-    );
+    assert.throws(() => {
+        log.fetch(0n, 0);
+    }, RangeError);
 });
 
 test('modifying fetched message does not modify stored message', async () => {

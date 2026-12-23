@@ -62,7 +62,7 @@ class MemoryLog {
         return Buffer.from(message);
     }
 
-    async fetch(offset, maxMessages) {
+    fetch(offset, maxMessages) {
         if (
             typeof offset !== 'bigint' ||
             offset < 0n ||
